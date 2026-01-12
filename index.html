@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Wind Turbine</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <canvas id="canvas"></canvas>
+
+    <!-- Left Controls: Grid Settings -->
+    <div class="controls controls-left">
+        <div class="header">
+            <h1>Grid Layout</h1>
+            <button id="toggle-controls-left" aria-label="Toggle Controls">_</button>
+        </div>
+
+        <div class="control-group">
+            <label>Rows (Depth) <span id="val-gridRows">1</span></label>
+            <input type="range" id="gridRows" min="1" max="20" value="1">
+        </div>
+
+        <div class="control-group">
+            <label>Cols (Width) <span id="val-gridCols">1</span></label>
+            <input type="range" id="gridCols" min="1" max="10" value="1">
+        </div>
+
+        <div class="control-group">
+            <label>Row Spacing <span id="val-rowSpacing">100</span></label>
+            <input type="range" id="rowSpacing" min="0" max="500" value="100">
+        </div>
+
+        <div class="control-group">
+            <label>Col Spacing <span id="val-colSpacing">200</span></label>
+            <input type="range" id="colSpacing" min="50" max="500" value="200">
+        </div>
+
+        <div class="control-group">
+            <label>Vanishing X <span id="val-vanishingX">0</span></label>
+            <input type="range" id="vanishingX" min="-300" max="300" value="0">
+        </div>
+
+        <div class="control-group">
+            <label>Rotation Offset % <span id="val-rotOffset">0%</span></label>
+            <input type="range" id="rotOffset" min="0" max="100" value="0">
+        </div>
+
+        <div class="control-group">
+            <label>Speed Offset % <span id="val-speedOffset">0%</span></label>
+            <input type="range" id="speedOffset" min="0" max="100" value="0">
+        </div>
+
+        <div class="control-group">
+            <label>Random Factor <span id="val-randomness">0</span></label>
+            <input type="range" id="randomness" min="0" max="100" value="0">
+        </div>
+
+        <div class="control-group">
+            <label>Perspective <span id="val-perspective">0.5</span></label>
+            <input type="range" id="perspective" min="0" max="1.0" step="0.01" value="0.5">
+        </div>
+
+        <div class="control-group">
+            <label>Depth Scale <span id="val-depthScale">0.95</span></label>
+            <input type="range" id="depthScale" min="0.5" max="1.0" step="0.01" value="0.95">
+        </div>
+
+        <div class="control-group">
+            <label>Depth Opacity <span id="val-depthOpacity">0.95</span></label>
+            <input type="range" id="depthOpacity" min="0.5" max="1.0" step="0.01" value="0.95">
+        </div>
+    </div>
+
+    <!-- Right Controls: Turbine Settings -->
+    <div class="controls controls-right">
+        <div class="header">
+            <h1>Turbine Settings</h1>
+            <button id="toggle-controls-right" aria-label="Toggle Controls">_</button>
+        </div>
+
+        <div class="control-group">
+            <label>Head Rotation <span id="val-rotation">0°</span></label>
+            <input type="range" id="headRotation" min="0" max="360" value="45">
+        </div>
+
+        <div class="control-group">
+            <label>Stroke Width <span id="val-strokeWidth">1px</span></label>
+            <input type="range" id="strokeWidth" min="0" max="10" value="1">
+        </div>
+
+        <div class="control-group">
+            <label>Stroke Color <span id="hex-strokeColor">#ffffff</span></label>
+            <div class="color-picker-wrapper">
+                <input type="color" id="strokeColor" value="#ffffff">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>Fill Color <span id="hex-fillColor">#ffffff</span></label>
+            <div class="color-picker-wrapper">
+                <input type="color" id="fillColor" value="#ffffff">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>Pole Height <span id="val-poleHeight">500</span></label>
+            <input type="range" id="poleHeight" min="50" max="800" value="500">
+        </div>
+
+        <div class="control-group">
+            <label>Blade Length <span id="val-bladeLength">300</span></label>
+            <input type="range" id="bladeLength" min="50" max="500" value="300">
+        </div>
+
+        <div class="control-group">
+            <label>Nacelle Height <span id="val-nacelleHeight">18</span></label>
+            <input type="range" id="nacelleHeight" min="10" max="100" value="18">
+        </div>
+
+        <div class="control-group">
+            <label>Nacelle Length <span id="val-nacelleLength">48</span></label>
+            <input type="range" id="nacelleLength" min="30" max="200" value="48">
+        </div>
+
+        <div class="control-group">
+            <label>Nacelle Curve <span id="val-nacelleCurve">100%</span></label>
+            <input type="range" id="nacelleCurve" min="0" max="100" value="100">
+        </div>
+
+        <div class="control-group">
+            <label>Scale Base <span id="val-scale">1.0</span></label>
+            <input type="range" id="scale" min="0.1" max="2.0" step="0.1" value="1.0">
+        </div>
+
+        <div class="control-group">
+            <label>Wind Speed <span id="val-speed">0.10</span></label>
+            <input type="range" id="windSpeed" min="0.01" max="1.0" step="0.01" value="0.1">
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
