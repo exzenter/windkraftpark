@@ -15,17 +15,14 @@ class WindTurbine {
             speed: 0.1,
             bladeCount: 3
         };
-        // Removed internal strict state for angle, now passed in or managed externally for grid
     }
 
     updateParams(newParams) {
         this.params = { ...this.params, ...newParams };
     }
 
-    // angleOverride: Specific angle for this instance (in radians)
-    // scaleOverride: Multiplier for this specific instance (perspective)
-    // opacity: Opacity for depth fog
-    draw(x, y, scaleOverride = 1.0, opacity = 1.0, angleOverride = 0) {
+    // headRotationOverride: Angle in radians (optional). If null, uses params.headRotation
+    draw(x, y, scaleOverride = 1.0, opacity = 1.0, angleOverride = 0, headRotationOverride = null) {
         const {
             headRotation,
             strokeWidth,
@@ -42,7 +39,14 @@ class WindTurbine {
         // Combine base scale with perspective scale
         const finalScale = scale * scaleOverride;
 
-        const yawRad = (headRotation * Math.PI) / 180;
+        // Determine Yaw (Head Rotation)
+        let yawRad;
+        if (headRotationOverride !== null) {
+            yawRad = headRotationOverride;
+        } else {
+            yawRad = (headRotation * Math.PI) / 180;
+        }
+
         const bladeProjection = Math.cos(yawRad);
 
         this.ctx.save();
@@ -230,13 +234,19 @@ const ui = {
     gridCols: document.getElementById('gridCols'),
     rowSpacing: document.getElementById('rowSpacing'),
     colSpacing: document.getElementById('colSpacing'),
-    rotOffset: document.getElementById('rotOffset'), // New
-    speedOffset: document.getElementById('speedOffset'), // New
-    randomness: document.getElementById('randomness'), // New
+    rotOffset: document.getElementById('rotOffset'),
+    speedOffset: document.getElementById('speedOffset'),
+    randomness: document.getElementById('randomness'),
     vanishingX: document.getElementById('vanishingX'),
     perspective: document.getElementById('perspective'),
     depthScale: document.getElementById('depthScale'),
     depthOpacity: document.getElementById('depthOpacity'),
+
+    // Interactive
+    followMouse: document.getElementById('followMouse'),
+    maxAngle: document.getElementById('maxAngle'),
+    damping: document.getElementById('damping'),
+    reactStagger: document.getElementById('reactStagger'),
 
     // Labels
     valRotation: document.getElementById('val-rotation'),
@@ -255,13 +265,17 @@ const ui = {
     valGridCols: document.getElementById('val-gridCols'),
     valRowSpacing: document.getElementById('val-rowSpacing'),
     valColSpacing: document.getElementById('val-colSpacing'),
-    valRotOffset: document.getElementById('val-rotOffset'), // New
-    valSpeedOffset: document.getElementById('val-speedOffset'), // New
-    valRandomness: document.getElementById('val-randomness'), // New
+    valRotOffset: document.getElementById('val-rotOffset'),
+    valSpeedOffset: document.getElementById('val-speedOffset'),
+    valRandomness: document.getElementById('val-randomness'),
     valVanishingX: document.getElementById('val-vanishingX'),
     valPerspective: document.getElementById('val-perspective'),
     valDepthScale: document.getElementById('val-depthScale'),
     valDepthOpacity: document.getElementById('val-depthOpacity'),
+    valMaxAngle: document.getElementById('val-maxAngle'),
+    valDamping: document.getElementById('val-damping'),
+    valReactStagger: document.getElementById('val-reactStagger'),
+
 
     toggleBtnRight: document.getElementById('toggle-controls-right'),
     toggleBtnLeft: document.getElementById('toggle-controls-left')
@@ -279,12 +293,21 @@ const gridParams = {
     vanishingX: 0,
     perspective: 0.5,
     depthScale: 0.95,
-    depthOpacity: 0.95
+    depthOpacity: 0.95,
+
+    followMouse: false,
+    maxAngle: 90,
+    damping: 50,
+    reactStagger: 0
 };
 
 // Store unique random seeds for each potential grid position
 // Arrays of arrays: seeds[row][col]
 const seeds = [];
+// Store dynamic STATE for each turbine (current Head Rotation)
+// states[row][col] = { currentHeadRotation: 0 }
+const states = [];
+
 function getSeed(r, c) {
     if (!seeds[r]) seeds[r] = [];
     if (seeds[r][c] === undefined) {
@@ -292,6 +315,24 @@ function getSeed(r, c) {
     }
     return seeds[r][c];
 }
+
+function getState(r, c) {
+    if (!states[r]) states[r] = [];
+    if (!states[r][c]) {
+        // Initialize with default rotation
+        const defaultYaw = (parseInt(ui.headRotation.value) * Math.PI) / 180;
+        states[r][c] = { currentHeadRotation: defaultYaw };
+    }
+    return states[r][c];
+}
+
+// Mouse Tracking
+const mouse = { x: 0, y: 0 };
+window.addEventListener('mousemove', (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+});
+
 
 function resize() {
     width = window.innerWidth;
@@ -329,6 +370,12 @@ function updateParams() {
     gridParams.depthScale = parseFloat(ui.depthScale.value);
     gridParams.depthOpacity = parseFloat(ui.depthOpacity.value);
 
+    // Interactive Params
+    gridParams.followMouse = ui.followMouse.checked;
+    gridParams.maxAngle = parseInt(ui.maxAngle.value);
+    gridParams.damping = parseInt(ui.damping.value);
+    gridParams.reactStagger = parseInt(ui.reactStagger.value);
+
     // Update Labels (Turbine)
     ui.valRotation.textContent = ui.headRotation.value + '°';
     ui.valStrokeWidth.textContent = ui.strokeWidth.value + 'px';
@@ -354,12 +401,20 @@ function updateParams() {
     ui.valPerspective.textContent = ui.perspective.value;
     ui.valDepthScale.textContent = ui.depthScale.value;
     ui.valDepthOpacity.textContent = ui.depthOpacity.value;
+
+    // Interactive Labels
+    ui.valMaxAngle.textContent = ui.maxAngle.value + '°';
+    ui.valDamping.textContent = ui.damping.value;
+    ui.valReactStagger.textContent = ui.reactStagger.value;
 }
 
 // Event Listeners
 Object.values(ui).forEach(el => {
-    if (el && (el.tagName === 'INPUT')) {
-        el.addEventListener('input', updateParams);
+    if (el) {
+        if (el.tagName === 'INPUT') {
+            el.addEventListener('input', updateParams);
+            el.addEventListener('change', updateParams); // For checkbox
+        }
     }
 });
 
@@ -374,13 +429,22 @@ function setupToggle(btn, panelSelector) {
         e.preventDefault();
 
         const groups = panel.querySelectorAll('.control-group');
+        const header = panel.querySelectorAll('.header'); // get headers too if needed, but logic below hides 'control-group'
+        // Need to handle the extra header in left panel
 
         if (open) {
             groups.forEach(g => g.style.display = 'none');
+            // Hide the extra "Interactive" header if present
+            const extraHeaders = panel.querySelectorAll('.header:not(:first-child)');
+            extraHeaders.forEach(h => h.style.display = 'none');
+
             panel.style.width = 'auto'; // Shrink
             btn.textContent = '+';
         } else {
             groups.forEach(g => g.style.display = 'block');
+            const extraHeaders = panel.querySelectorAll('.header:not(:first-child)');
+            extraHeaders.forEach(h => h.style.display = 'flex');
+
             panel.style.width = '320px'; // Expand
             btn.textContent = '_';
         }
@@ -392,13 +456,26 @@ setupToggle(ui.toggleBtnRight, '.controls-right');
 setupToggle(ui.toggleBtnLeft, '.controls-left');
 
 
+// --- Helpers ---
+function lerp(start, end, t) {
+    return start * (1 - t) + end * t;
+}
+
+function clampAngle(angle, maxDeg) {
+    // Normalise to -PI..PI
+    while (angle > Math.PI) angle -= Math.PI * 2;
+    while (angle < -Math.PI) angle += Math.PI * 2;
+
+    const maxRad = (maxDeg * Math.PI) / 180;
+    if (angle > maxRad) return maxRad;
+    if (angle < -maxRad) return -maxRad;
+    return angle;
+}
+
+
 // --- Animation Loop ---
 
 let lastTime = 0;
-// We need a global time accumulator because speeds vary per turbine now
-// Actually, easier: global accumulated time, and each turbine multiplies it?
-// No, that changes frequency.
-// Let's accumulate a base angle.
 let globalBaseAngle = 0;
 
 function animate(timestamp) {
@@ -407,22 +484,24 @@ function animate(timestamp) {
 
     ctx.clearRect(0, 0, width, height);
 
-    // Update global base angle
-    // Base speed factor: 0.005
     globalBaseAngle += turbine.params.speed * 0.005 * deltaTime;
 
-    // Grid Params Helpers
     const startY = height - 50;
     const centerX = width / 2;
-
-    // Random Factors (0..1)
-    // randomness controls the *magnitude* of the offsets applied
     const rf = gridParams.randomness / 100;
+
+    // Pre-calculate manual rotation once per frame if not following mouse
+    const manualYaw = (turbine.params.headRotation * Math.PI) / 180;
 
     for (let r = gridParams.rows - 1; r >= 0; r--) {
         const rowScale = Math.pow(gridParams.depthScale, r);
         const rowOpacity = Math.pow(gridParams.depthOpacity, r);
+
+        // Calculate Y position
+        // Pole base is at rowY.
+        // We need the Hub position for angle calculation (approximate).
         const rowY = startY - (r * gridParams.rowSpacing);
+
         const rowXOffset = r * gridParams.vanishingX * (gridParams.rowSpacing / 100);
 
         const perspectiveFactor = gridParams.perspective;
@@ -436,31 +515,72 @@ function animate(timestamp) {
             const x = xStart + (c * currentRowColSpacing);
             const y = rowY;
 
-            // Unique seed for this turbine position
             const seed = getSeed(r, c);
 
-            // Calculate Unique Angle
-            // 1. Rotation Offset (Static shift)
-            // rotOffset is %. 100% = 360deg.
-            // variance = (seed - 0.5) * 2 or just seed?
-            // "Offset of turn position" implies a phase shift.
-            // Let's use seed * rotOffset * randomness.
-            // Max offset = 2PI
-            const staticOffset = (gridParams.rotOffset / 100) * Math.PI * 2 * seed * rf; // Adjusted by Randomness Factor
+            // --- Head Rotation Logic ---
+            let currentHeadRot = manualYaw;
 
-            // 2. Speed Offset (Dynamic multiplier)
-            // speedOffset is %.
-            // multiplier = 1.0 + (speedOffset/100 * seed * rf)
-            // wait, user might want slower too?
-            // Let's make it +/- offset based on seed.
-            // seed (0..1) -> (seed - 0.5) * 2 -> (-1..1)
+            if (gridParams.followMouse) {
+                const state = getState(r, c);
+
+                // Calculate Target Angle (Towards Mouse)
+                // Turbine hub is approx at (x, y - poleHeight*scale)
+                const hubY = y - (turbine.params.poleHeight * rowScale);
+
+                const dx = mouse.x - x;
+                const dy = mouse.y - hubY;
+
+                // atan2(dy, dx) gives angle from X-axis (Right).
+                // Our reference 0 is "FrontCon" (usually South? or Right?)
+                // WindTurbine 0 deg = Face Front (South).
+                // 90 deg = Face Right (East).
+                // atan2 returns ang for Right = 0, Down = 90, Up = -90.
+
+                // So if mouse is Right of turbine (dx > 0, dy = 0), atan2 = 0.
+                // Turbine should look Right (90 deg).
+                // -> target = atan2 + 90deg?
+
+                let targetAngle = Math.atan2(dy, dx) + (Math.PI / 2);
+
+                // Clamp limits (Relative to Front 0)
+                // We clamp the deviation from 0.
+                targetAngle = clampAngle(targetAngle, gridParams.maxAngle);
+
+                // Damping
+                // Base Damping inverse: 1 = fast, 100 = slow
+                // ui.damping value (1..100)
+                // lerp factor = 0.1 / (damping/10) ?? 
+                // Let's say at 50, factor is 0.05. At 1, factor is 0.5. At 100, factor is 0.005.
+                // Simple formula: factor = 2 / (damping + 1)
+
+                let dampVal = gridParams.damping;
+                // Apply Stagger
+                // Stagger means some are slower/faster to react.
+                // reactStagger (0..100).
+                // Modify dampVal by random seed.
+                // e.g. dampVal += (seed - 0.5) * stagger * 2
+
+                const staggerAmt = (seed - 0.5) * 2 * gridParams.reactStagger;
+                dampVal += staggerAmt;
+                if (dampVal < 1) dampVal = 1;
+
+                const lerpFactor = 5 / (dampVal + 1); // Approx tuning
+
+                // Smoothly interpolate current angle towards target
+                // Handle wrap-around for lerp? 
+                // Since we clamp to +/- 180 (Front), wrap-around isn't a huge issue unless MaxAngle > 180.
+
+                state.currentHeadRotation = lerp(state.currentHeadRotation, targetAngle, lerpFactor);
+                currentHeadRot = state.currentHeadRotation;
+            }
+
+            // --- Blade Logic ---
+            const staticOffset = (gridParams.rotOffset / 100) * Math.PI * 2 * seed * rf;
             const speedVar = (gridParams.speedOffset / 100) * (seed - 0.5) * 2 * rf;
             const finalSpeedMult = 1.0 + speedVar;
+            const currentBladeAngle = (globalBaseAngle * finalSpeedMult) + staticOffset;
 
-            // Current Angle = (GlobalBase * SpeedMult) + StaticOffset
-            const currentAngle = (globalBaseAngle * finalSpeedMult) + staticOffset;
-
-            turbine.draw(x, y, rowScale, rowOpacity, currentAngle);
+            turbine.draw(x, y, rowScale, rowOpacity, currentBladeAngle, currentHeadRot);
         }
     }
 
