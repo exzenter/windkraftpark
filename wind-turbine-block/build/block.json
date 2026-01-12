@@ -1,0 +1,145 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "exzenter/wind-turbine-group",
+  "version": "1.0.0",
+  "title": "Wind Turbine Group",
+  "category": "design",
+  "icon": "wind",
+  "description": "A container block with a customizable wind turbine grid background.",
+  "supports": {
+    "html": false,
+    "align": [
+      "full",
+      "wide"
+    ],
+    "layout": true
+  },
+  "textdomain": "wind-turbine-block",
+  "editorScript": "file:./index.js",
+  "editorStyle": "file:./index.css",
+  "style": "file:./style-index.css",
+  "viewScript": "file:./view.js",
+  "attributes": {
+    "backgroundColor": {
+      "type": "string",
+      "default": "transparent"
+    },
+    "gridRows": {
+      "type": "number",
+      "default": 1
+    },
+    "gridCols": {
+      "type": "number",
+      "default": 1
+    },
+    "rowSpacing": {
+      "type": "number",
+      "default": 100
+    },
+    "colSpacing": {
+      "type": "number",
+      "default": 200
+    },
+    "vanishingX": {
+      "type": "number",
+      "default": 0
+    },
+    "perspective": {
+      "type": "number",
+      "default": 0.5
+    },
+    "depthScale": {
+      "type": "number",
+      "default": 0.95
+    },
+    "depthOpacity": {
+      "type": "number",
+      "default": 0.95
+    },
+    "headRotation": {
+      "type": "number",
+      "default": 45
+    },
+    "strokeWidth": {
+      "type": "number",
+      "default": 1
+    },
+    "strokeColor": {
+      "type": "string",
+      "default": "#ffffff"
+    },
+    "fillColor": {
+      "type": "string",
+      "default": "#ffffff"
+    },
+    "poleHeight": {
+      "type": "number",
+      "default": 500
+    },
+    "bladeLength": {
+      "type": "number",
+      "default": 300
+    },
+    "nacelleLength": {
+      "type": "number",
+      "default": 48
+    },
+    "nacelleHeight": {
+      "type": "number",
+      "default": 18
+    },
+    "nacelleCurve": {
+      "type": "number",
+      "default": 100
+    },
+    "scale": {
+      "type": "number",
+      "default": 1
+    },
+    "windSpeed": {
+      "type": "number",
+      "default": 0.1
+    },
+    "rotOffset": {
+      "type": "number",
+      "default": 0
+    },
+    "speedOffset": {
+      "type": "number",
+      "default": 0
+    },
+    "randomness": {
+      "type": "number",
+      "default": 0
+    },
+    "followMouse": {
+      "type": "boolean",
+      "default": false
+    },
+    "maxAngle": {
+      "type": "number",
+      "default": 90
+    },
+    "damping": {
+      "type": "number",
+      "default": 50
+    },
+    "reactStagger": {
+      "type": "number",
+      "default": 0
+    },
+    "blockHeight": {
+      "type": "number",
+      "default": 450
+    },
+    "useAspectRatio": {
+      "type": "boolean",
+      "default": false
+    },
+    "aspectRatio": {
+      "type": "number",
+      "default": 1.777
+    }
+  }
+}
